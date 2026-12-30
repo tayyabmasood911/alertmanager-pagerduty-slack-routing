@@ -13,7 +13,7 @@
 
 ## 📌 Executive Summary
 
-**Alertmanager PagerDuty & Slack Routing** is an enterprise-grade incident management and telemetry routing framework engineered to eliminate alert fatigue, suppress cascading notification storms, and automate high-fidelity on-call escalation across mission-critical multi-cluster Kubernetes environments.
+**Alertmanager PagerDuty & Slack Routing** is an incident notification and alert routing configuration demonstrating route trees, inhibition rules, and Slack/PagerDuty templates.
 
 Operating as the central dispatch brain downstream of Prometheus and synthetic probing systems, this implementation provides deterministic route trees, contextual grouping, multi-tier inhibition policies, and template-driven interactive notification blocks for Slack and PagerDuty.
 
@@ -51,10 +51,12 @@ The following vector blueprint details the end-to-end telemetry lifecycle from m
 
 ```text
 .
-├── alertmanager.yml             # Production Alertmanager configuration with route trees & receivers
-├── inhibit_rules.yml            # Enterprise cascade suppression rules catalog
-├── docker-compose.yml           # Complete containerized local sandbox runtime
-├── Makefile                     # Standardized developer automation targets
+├── alertmanager.yml             # Alertmanager configuration with route trees & receivers
+├── inhibit_rules.yml            # Cascade suppression rules catalog
+├── alert.rules.yml              # Sample Prometheus alert rules matching the routing tree
+├── docker-compose.yml           # Local sandbox runtime
+├── k8s/                         # Kubernetes ConfigMap, Deployment, and Service manifests
+├── Makefile                     # Validation, lint, test, and routing check targets
 ├── SECURITY.md                  # Responsible disclosure policy and security controls
 ├── .gitattributes               # Cross-platform line-ending & GitHub Linguist overrides
 ├── config/
@@ -62,7 +64,8 @@ The following vector blueprint details the end-to-end telemetry lifecycle from m
 ├── docs/
 │   └── architecture.svg         # Pure white theme architectural vector diagram
 ├── scripts/
-│   └── healthcheck.sh           # SRE synthetic healthcheck verification script
+│   ├── healthcheck.sh           # Alertmanager /-/healthy probe script
+│   └── test_routing.sh          # amtool check-config & route test helper
 ├── templates/
 │   └── default.tmpl             # Go templates for rich Slack & PagerDuty notification blocks
 └── tests/

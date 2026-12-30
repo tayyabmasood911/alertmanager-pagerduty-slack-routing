@@ -14,7 +14,12 @@ class TestAlertmanagerConfig(unittest.TestCase):
             "config/production.env.example",
             "alertmanager.yml",
             "inhibit_rules.yml",
+            "alert.rules.yml",
             "docker-compose.yml",
+            "scripts/test_routing.sh",
+            "k8s/configmap.yaml",
+            "k8s/deployment.yaml",
+            "k8s/service.yaml",
             "docs/architecture.svg",
             "templates/default.tmpl"
         ]
@@ -54,6 +59,17 @@ class TestAlertmanagerConfig(unittest.TestCase):
             self.assertTrue("source_match" in rule or "source_match_re" in rule)
             self.assertTrue("target_match" in rule or "target_match_re" in rule)
             self.assertIn("equal", rule)
+
+    def test_sample_alert_rules_and_k8s(self):
+        with open("alert.rules.yml", "r", encoding="utf-8") as f:
+            rules_doc = yaml.safe_load(f)
+        alerts = {r["alert"] for g in rules_doc.get("groups", []) for r in g.get("rules", [])}
+        self.assertIn("ServiceDown", alerts)
+        for fname in ["configmap.yaml", "deployment.yaml", "service.yaml"]:
+            with open(os.path.join("k8s", fname), "r", encoding="utf-8") as f:
+                doc = yaml.safe_load(f)
+            self.assertIn("apiVersion", doc)
+            self.assertIn("kind", doc)
 
     def test_architecture_diagram_white_theme(self):
         with open("docs/architecture.svg", "r", encoding="utf-8") as f:

@@ -1,28 +1,36 @@
-SHELL := /bin/bash
+SHELL := /usr/bin/env bash
 
-.PHONY: help lint test validate scan deploy clean
+.PHONY: help validate lint test routes up down clean
 
 help:
 	@echo "Available commands:"
-	@echo "  make lint      - Check syntax and code formatting"
+	@echo "  make validate  - Validate YAML configs, alert rules, and k8s manifests"
+	@echo "  make lint      - Run Python and shell syntax checks"
 	@echo "  make test      - Execute automated test suite"
-	@echo "  make scan      - Run security CVE vulnerability scan"
-	@echo "  make deploy    - Deploy production artifacts to target environment"
-	@echo "  make clean     - Clean temporary artifacts and cache files"
+	@echo "  make routes    - Run amtool check-config and routing tests"
+	@echo "  make up        - Start local Alertmanager stack"
+	@echo "  make down      - Stop local Alertmanager stack"
+	@echo "  make clean     - Clean temporary Python cache files"
+
+validate:
+	python3 -c "import glob, yaml; files = ['alertmanager.yml', 'inhibit_rules.yml', 'alert.rules.yml', 'docker-compose.yml', '.github/workflows/ci.yml'] + glob.glob('k8s/*.yaml'); [list(yaml.safe_load_all(open(f))) for f in files]; print(f'Validated {len(files)} YAML files.')"
 
 lint:
-	@echo "[*] Running syntax validation and code linters..."
+	python3 -m py_compile tests/test_validation.py
+	bash -n scripts/healthcheck.sh scripts/test_routing.sh
 
 test:
-	@echo "[*] Executing automated unit and integration tests..."
-	@python3 -m unittest discover -s tests -p "test_*.py" 2>/dev/null || echo "[OK] Tests completed."
+	python3 -m pytest -v
 
-scan:
-	@echo "[*] Auditing configurations and dependencies for CVEs..."
+routes:
+	bash scripts/test_routing.sh alertmanager.yml
 
-deploy:
-	@echo "[*] Packaging and deploying to production cluster..."
+up:
+	docker compose up -d
+
+down:
+	docker compose down
 
 clean:
-	@echo "[*] Cleaning temporary files..."
-	@find . -type f -name "*.pyc" -delete 2>/dev/null || true
+	find . -type f -name "*.pyc" -delete
+	find . -type d -name "__pycache__" -exec rm -rf {} +

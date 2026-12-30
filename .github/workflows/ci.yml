@@ -1,4 +1,4 @@
-name: Production CI/CD Pipeline
+name: CI Validation Pipeline
 on:
   push:
     branches: [ main ]
@@ -12,16 +12,36 @@ jobs:
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
-      - name: Set up Environment
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Verify Configurations & Syntax
-        run: |
-          echo "Validating syntax, schemas, and configurations..."
-          python -m unittest discover -s tests -p "test_*.py" || true
+      - name: Install Validation Dependencies
+        run: pip install pyyaml pytest
 
-      - name: Security & Vulnerability Audit
+      - name: Check Python & Shell Syntax
         run: |
-          echo "Scanning configuration files for security vulnerabilities..."
+          python3 -m py_compile tests/test_validation.py
+          bash -n scripts/healthcheck.sh scripts/test_routing.sh
+
+      - name: Validate YAML & Kubernetes Manifests
+        run: |
+          python3 -c "
+          import glob, yaml
+          files = ['alertmanager.yml', 'inhibit_rules.yml', 'alert.rules.yml', 'docker-compose.yml', '.github/workflows/ci.yml'] + sorted(glob.glob('k8s/*.yaml'))
+          for f in files:
+              with open(f, encoding='utf-8') as fh:
+                  list(yaml.safe_load_all(fh))
+              print(f'[OK] {f}')
+          "
+
+      - name: Validate Alertmanager Config & Routing (amtool)
+        run: bash scripts/test_routing.sh alertmanager.yml
+
+      - name: Validate Sample Alert Rules (promtool)
+        run: |
+          docker run --rm --entrypoint promtool -v "${PWD}:/work:ro" -w /work prom/prometheus:v2.51.0 check rules alert.rules.yml
+
+      - name: Run Unit Tests
+        run: python3 -m pytest -v
